@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIBEJ · Gestión de Índice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-seal">§</div>
+      <div class="brand-text">
+        <div class="brand-name">SIBEJ</div>
+        <div class="brand-sub">Gestión de Índice</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-panel="crear">
+        <span class="nav-letter">C</span>
+        <span class="nav-label">Generar Índice</span>
+      </button>
+      <button class="nav-item" data-panel="consultar">
+        <span class="nav-letter">R</span>
+        <span class="nav-label">Consultar Estado</span>
+      </button>
+      <button class="nav-item" data-panel="actualizar">
+        <span class="nav-letter">U</span>
+        <span class="nav-label">Actualizar Índice</span>
+      </button>
+      <button class="nav-item" data-panel="eliminar">
+        <span class="nav-letter">D</span>
+        <span class="nav-label">Eliminar Registro</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Verificando servidor…</span>
+    </div>
+  </aside>
+
+  <main class="content">
+
+    <!-- ===================== CREATE ===================== -->
+    <section class="panel active" id="panel-crear">
+      <header class="panel-head">
+        <span class="eyebrow">Operación CREATE</span>
+        <h1>Generar Índice</h1>
+        <p>Construye el índice invertido desde cero, procesando todos los expedientes del repositorio.</p>
+      </header>
+
+      <div class="card">
+        <h3>Insertar expediente nuevo</h3>
+        <p class="card-note">Se agrega al repositorio (vía DAO_Expediente, a través de G_ModificarIndice) como pendiente de indexar.</p>
+        <label class="field">
+          <span>Nombre del archivo</span>
+          <input type="text" id="inNombreExp" placeholder="ej: exp_0456_2026.txt">
+        </label>
+        <label class="field">
+          <span>Contenido del expediente</span>
+          <textarea id="inContenidoExp" rows="4" placeholder="Pega o escribe el texto del expediente…"></textarea>
+        </label>
+        <button class="btn btn-primary" id="btnInsertarExp">Insertar expediente</button>
+        <div class="result" id="resInsertarExp"></div>
+      </div>
+
+      <div class="card">
+        <p class="card-note">Esta acción reconstruye por completo el índice a partir de los expedientes cargados en el repositorio. Úsala una sola vez al inicio.</p>
+        <button class="btn btn-primary" id="btnCrear">Indexar repositorio</button>
+        <div class="result" id="resCrear"></div>
+      </div>
+    </section>
+
+    <!-- ===================== READ ===================== -->
+    <section class="panel" id="panel-consultar">
+      <header class="panel-head">
+        <span class="eyebrow">Operación READ</span>
+        <h1>Consultar Estado del Índice</h1>
+        <p>Muestra las estadísticas actuales del índice invertido: términos, registros y última actualización.</p>
+      </header>
+
+      <div class="card">
+        <label class="field">
+          <span>Buscar término en el índice</span>
+          <input type="text" id="inBuscarTermino" placeholder="ej: homicidio">
+        </label>
+        <button class="btn btn-primary" id="btnBuscar">Buscar</button>
+        <div class="result" id="resBuscar"></div>
+      </div>
+
+      <div class="card">
+        <button class="btn btn-primary" id="btnConsultar">Consultar estado del índice</button>
+        <div class="result" id="resConsultar"></div>
+      </div>
+
+      <div class="card card-secondary">
+        <h3>Expedientes cargados</h3>
+        <div id="listaExpedientes" class="chip-list">Cargando…</div>
+      </div>
+    </section>
+
+    <!-- ===================== UPDATE ===================== -->
+    <section class="panel" id="panel-actualizar">
+      <header class="panel-head">
+        <span class="eyebrow">Operación UPDATE</span>
+        <h1>Actualizar Índice</h1>
+        <p>Reindexación incremental: solo procesa expedientes nuevos o modificados desde la última indexación.</p>
+      </header>
+
+      <div class="card">
+        <p class="card-note">Ejecuta primero "Generar Índice" al menos una vez, y agrega un expediente nuevo, para ver esta operación en acción.</p>
+        <button class="btn btn-primary" id="btnActualizar">Actualizar índice</button>
+        <div class="result" id="resActualizar"></div>
+      </div>
+
+      <div class="card">
+        <h3>Modificar expediente existente</h3>
+        <p class="card-note">Cambia el contenido de un expediente ya cargado. Si ya existe índice, se retiran sus entradas anteriores y se reindexa de inmediato.</p>
+        <label class="field">
+          <span>Expediente</span>
+          <select id="selExpediente"></select>
+        </label>
+        <label class="field">
+          <span>Nuevo contenido</span>
+          <textarea id="inContenidoEditar" rows="4"></textarea>
+        </label>
+        <button class="btn btn-primary" id="btnGuardarEdicion">Guardar cambios</button>
+        <div class="result" id="resEditar"></div>
+      </div>
+    </section>
+
+    <!-- ===================== DELETE ===================== -->
+    <section class="panel" id="panel-eliminar">
+      <header class="panel-head">
+        <span class="eyebrow">Operación DELETE</span>
+        <h1>Eliminar Registro de Índice</h1>
+        <p>Busca primero el término, id de expediente o id de registro. Luego elimina un único registro puntual desde la tabla de resultados (borrado quirúrgico, no en cascada). Requiere justificar el motivo (queda en auditoría).</p>
+        <p class="nota-aclaratoria">⚠ Esto borra una entrada del <strong>índice de búsqueda</strong> (una palabra dentro de un expediente), no el contenido del expediente. Si vuelves a ejecutar "Generar Índice" y la palabra sigue en el contenido original, la entrada se vuelve a crear. Para quitar la palabra de verdad, edita el expediente en el panel "Actualizar".</p>
+      </header>
+
+      <div class="card">
+        <label class="field">
+          <span>Criterio de búsqueda</span>
+          <input type="text" id="inCriterio" placeholder="ej: homicidio">
+        </label>
+        <button class="btn" id="btnBuscarEliminar">Buscar coincidencias</button>
+        <label class="field">
+          <span>Motivo (mínimo 5 caracteres, obligatorio para eliminar)</span>
+          <input type="text" id="inMotivo" placeholder="ej: Expediente anulado por resolución judicial firme">
+        </label>
+        <div class="result" id="resEliminar"></div>
+      </div>
+
+      <div class="card card-secondary">
+        <h3>Bitácora de auditoría</h3>
+        <div id="listaAuditoria" class="chip-list">Sin eventos todavía.</div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
